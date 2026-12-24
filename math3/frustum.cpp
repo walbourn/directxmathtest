@@ -2137,6 +2137,57 @@ HRESULT TestF05(LogProxy* pLog)
         }
     }
 
+    {
+        // Frustum away from the origin: looks down +Z from (0, 0, -10)
+        const BoundingFrustum fr(XMFLOAT3(0.f, 0.f, -10.f), XMFLOAT4(0.f, 0.f, 0.f, 1.f), 1.f, -1.f, 1.f, -1.f, 1.f, 100.f);
+
+        // Rotated by 90 degrees around the Y axis: looks down +X from (5, 0, 0)
+        XMFLOAT4 rot;
+        XMStoreFloat4(&rot, XMQuaternionRotationAxis(g_XMIdentityR1, XM_PIDIV2));
+        const BoundingFrustum frRot(XMFLOAT3(5.f, 0.f, 0.f), rot, 0.1f, -0.1f, 0.1f, -0.1f, 1.f, 50.f);
+
+        // No vertex is inside the frustum, so the separating axis tests decide the result.
+        const XMVECTORF32 tri_in[3] =
+        {
+            { { { -50.f, -50.f, -5.f, 0.f } } },
+            { { {  50.f, -50.f, -5.f, 0.f } } },
+            { { {   0.f,  50.f, -5.f, 0.f } } },
+        };
+
+        const XMVECTORF32 triRot_in[3] =
+        {
+            { { { 10.f, -50.f, -50.f, 0.f } } },
+            { { { 10.f, -50.f,  50.f, 0.f } } },
+            { { { 10.f,  50.f,   0.f, 0.f } } },
+        };
+
+        // In front of the near plane at z = -9
+        const XMVECTORF32 tri_out[3] =
+        {
+            { { { -50.f, -50.f, -9.5f, 0.f } } },
+            { { {  50.f, -50.f, -9.5f, 0.f } } },
+            { { {   0.f,  50.f, -9.5f, 0.f } } },
+        };
+
+        if (!fr.Intersects(tri_in[0], tri_in[1], tri_in[2]))
+        {
+            printe("%s: Triangle-Frustum test3 failed (translated)\n", TestName);
+            success = false;
+        }
+
+        if (!frRot.Intersects(triRot_in[0], triRot_in[1], triRot_in[2]))
+        {
+            printe("%s: Triangle-Frustum test3 failed (rotated)\n", TestName);
+            success = false;
+        }
+
+        if (fr.Intersects(tri_out[0], tri_out[1], tri_out[2]))
+        {
+            printe("%s: Triangle-Frustum test3 failed (outs)\n", TestName);
+            success = false;
+        }
+    }
+
     // Frustum-Plane
     {
         const XMVECTORF32 planes[9] =
